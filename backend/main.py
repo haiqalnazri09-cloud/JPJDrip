@@ -15,52 +15,35 @@ app = FastAPI(title="JPJDrip API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
 def detect_state(plate: str) -> str:
     clean = plate.strip().upper()
     prefix_map = {
-        "A": "Perak",
-        "B": "Selangor",
-        "C": "Pahang",
-        "D": "Kelantan",
-        "F": "Putrajaya",
-        "J": "Johor",
-        "K": "Kedah",
-        "M": "Melaka",
-        "N": "Negeri Sembilan",
-        "P": "Penang",
-        "Q": "Sarawak",
-        "R": "Perlis",
-        "S": "Sabah",
-        "T": "Terengganu",
-        "V": "Kuala Lumpur",
-        "W": "Kuala Lumpur",
-        "X": "Special Series",
-        "Z": "Military / Armed Forces",
+        "A": "Perak", "B": "Selangor", "C": "Pahang", "D": "Kelantan",
+        "F": "Putrajaya", "J": "Johor", "K": "Kedah", "M": "Melaka",
+        "N": "Negeri Sembilan", "P": "Penang", "Q": "Sarawak", "R": "Perlis",
+        "S": "Sabah", "T": "Terengganu", "V": "Kuala Lumpur", "W": "Kuala Lumpur",
+        "X": "Special Series", "Z": "Military / Armed Forces",
     }
     return prefix_map.get(clean[0], "Malaysia") if clean else "Malaysia"
-
 
 @app.get("/")
 def health():
     return {"status": "JPJDrip Backend Running"}
 
-
 @app.get("/api/listings")
 def get_listings(q: str = "", status: str = ""):
-    query = supabase.table("listings").select("*").order("id", desc=True)
+    query = supabase.table("plate_listings").select("*").order("id", desc=True)
     if q:
         query = query.ilike("plate_number", f"%{q.strip()}%")
     if status:
         query = query.eq("status", status)
     res = query.execute()
     return {"listings": res.data or []}
-
 
 @app.post("/api/listings")
 def add_listing(
@@ -82,17 +65,16 @@ def add_listing(
         "notes": notes.strip(),
         "status": "Available",
     }
-    supabase.table("listings").insert(data).execute()
+    supabase.table("plate_listings").insert(data).execute()
     return {"message": "Added"}
-
 
 @app.post("/api/listings/{item_id}/update")
 def update_listing(item_id: int, price_myr: float = Form(...), status: str = Form(...)):
-    supabase.table("listings").update({"price_myr": price_myr, "status": status}).eq("id", item_id).execute()
+    supabase.table("plate_listings").update({"price_myr": price_myr, "status": status}).eq("id", item_id).execute()
     return {"message": "Updated"}
-
 
 @app.post("/api/listings/{item_id}/delete")
 def delete_listing(item_id: int):
-    supabase.table("listings").delete().eq("id", item_id).execute()
+    supabase.table("plate_listings").delete().eq("id", item_id).execute()
     return {"message": "Deleted"}
+
